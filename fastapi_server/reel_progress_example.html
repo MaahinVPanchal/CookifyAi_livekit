@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viral Reel Progress Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        .progress-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: none;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #ff00d4);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        .message {
+            font-size: 18px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .video-container {
+            margin: 20px 0;
+            text-align: center;
+            display: none;
+        }
+        video {
+            max-width: 100%;
+            border-radius: 10px;
+        }
+        .hashtags, .captions {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        button {
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Viral Reel Generator</h1>
+        <p>Upload an image and watch your viral reel come to life!</p>
+        
+        <input type="file" id="imageInput" accept="image/*">
+        <input type="text" id="textInput" placeholder="Describe your viral vision..." style="width: 100%; padding: 10px; margin: 10px 0; border-radius: 5px; border: none;">
+        <button onclick="generateReel()">🚀 Generate Viral Reel</button>
+        
+        <div id="progressContainer" class="progress-container">
+            <div class="message" id="progressMessage">🎬 Starting viral video generation...</div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div id="progressPercentage">0%</div>
+        </div>
+        
+        <div id="videoContainer" class="video-container">
+            <h3>🔥 Your Viral Reel is Ready!</h3>
+            <video id="generatedVideo" controls></video>
+            
+            <div class="hashtags" id="hashtagsContainer">
+                <h4>📱 Suggested Hashtags:</h4>
+                <div id="hashtags"></div>
+            </div>
+            
+            <div class="captions" id="captionsContainer">
+                <h4>💬 Viral Captions:</h4>
+                <div id="captions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentJobId = null;
+        let eventSource = null;
+
+        async function generateReel() {
+            const imageInput = document.getElementById('imageInput');
+            const textInput = document.getElementById('textInput');
+            
+            if (!imageInput.files[0]) {
+                alert('Please select an image first!');
+                return;
+            }
+
+            // Show progress container
+            document.getElementById('progressContainer').style.display = 'block';
+            document.getElementById('videoContainer').style.display = 'none';
+            
+            // Create form data
+            const formData = new FormData();
+            formData.append('image', imageInput.files[0]);
+            formData.append('service', 'reel');
+            formData.append('text', textInput.value);
+
+            try {
+                // Start reel generation
+                const response = await fetch('/api/reel', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                currentJobId = result.job_id;
+
+                // Start listening for progress updates
+                if (currentJobId) {
+                    listenForProgress(currentJobId);
+                }
+
+            } catch (error) {
+                console.error('Error starting reel generation:', error);
+                document.getElementById('progressMessage').textContent = '❌ Failed to start generation';
+            }
+        }
+
+        function listenForProgress(jobId) {
+            // Close existing connection
+            if (eventSource) {
+                eventSource.close();
+            }
+
+            // Start new SSE connection
+            eventSource = new EventSource(`/api/reel/progress/${jobId}`);
+            
+            eventSource.onmessage = function(event) {
+                const progress = JSON.parse(event.data);
+                updateProgress(progress);
+            };
+
+            eventSource.onerror = function(error) {
+                console.error('SSE Error:', error);
+                eventSource.close();
+            };
+        }
+
+        function updateProgress(progress) {
+            const messageEl = document.getElementById('progressMessage');
+            const fillEl = document.getElementById('progressFill');
+            const percentageEl = document.getElementById('progressPercentage');
+
+            // Update message and progress
+            messageEl.textContent = progress.message;
+            fillEl.style.width = `${progress.progress_percentage || 0}%`;
+            percentageEl.textContent = `${progress.progress_percentage || 0}%`;
+
+            // Handle completion
+            if (progress.status === 'completed') {
+                eventSource.close();
+                showCompletedVideo(progress);
+            } else if (progress.status === 'failed') {
+                eventSource.close();
+                messageEl.textContent = progress.message;
+                fillEl.style.background = '#ff4757';
+            }
+        }
+
+        function showCompletedVideo(progress) {
+            document.getElementById('progressContainer').style.display = 'none';
+            document.getElementById('videoContainer').style.display = 'block';
+
+            // Set video source
+            if (progress.video_url) {
+                const video = document.getElementById('generatedVideo');
+                video.src = progress.video_url;
+            }
+
+            // Show hashtags
+            if (progress.hashtags) {
+                document.getElementById('hashtags').textContent = progress.hashtags.join(' ');
+            }
+
+            // Show captions
+            if (progress.captions) {
+                document.getElementById('captions').innerHTML = progress.captions.map(caption => 
+                    `<div style="margin: 5px 0; padding: 8px; background: rgba(255,255,255,0.1); border-radius: 5px;">${caption}</div>`
+                ).join('');
+            }
+        }
+    </script>
+</body>
+</html>

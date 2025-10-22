@@ -1,0 +1,69 @@
+# Core LiveKit packages
+livekit-agents==1.2.14
+livekit==1.0.16
+livekit-api==1.0.7
+livekit-protocol==1.0.8
+
+# LiveKit plugins
+livekit-plugins-aws==1.2.14
+livekit-plugins-openai==1.2.14
+livekit-plugins-silero==1.2.14
+livekit-plugins-noise-cancellation==0.2.5
+
+# AWS packages
+boto3==1.40.18
+botocore==1.40.18
+aioboto3==15.2.0
+aiobotocore==2.24.2
+amazon-transcribe==0.6.4
+awscrt==0.26.1
+
+# OpenAI
+openai==2.3.0
+
+# Core dependencies
+python-dotenv==1.1.1
+pydantic==2.12.2
+pydantic_core==2.41.4
+aiohttp==3.13.0
+aiofiles==25.1.0
+asyncio
+requests==2.32.5
+numpy==2.3.3
+
+# Audio processing
+sounddevice==0.5.2
+av==16.0.1
+
+# Monitoring and telemetry
+opentelemetry-api==1.37.0
+opentelemetry-sdk==1.37.0
+opentelemetry-exporter-otlp==1.37.0
+prometheus_client==0.23.1
+
+# Utilities
+coloredlogs==15.0.1
+humanfriendly==10.0
+tqdm==4.67.1
+click==8.3.0
+psutil==7.1.0
+watchfiles==1.1.1
+
+# ML/AI dependencies
+onnxruntime==1.23.1
+sympy==1.14.0
+flatbuffers==25.9.23
+
+# Networking
+websockets==15.0.1
+grpcio==1.75.1
+httpx==0.28.1
+httpcore==1.0.9
+
+# Other dependencies
+certifi==2025.10.5
+charset-normalizer==3.4.4
+urllib3==2.5.0
+six==1.17.0
+packaging==25.0
+typing_extensions==4.15.0
